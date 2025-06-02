@@ -1,0 +1,24 @@
+# pycache
+**/*.pyc
+
+# Python packaging metadata
+*.egg-info/
+*.egg
+dist/
+build/
+
+# venv
+venv/
+.venv/
+
+# pyenv
+.python-version
+
+# yolo model
+*.pt
+*.torchscript
+
+**/*_ncnn_model/
+
+# macOS
+.DS_Store
