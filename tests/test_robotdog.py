@@ -3,7 +3,7 @@ from curses import window
 import time
 import numpy as np
 
-from src.model.Robotdog import Robotdog
+from model.Robotdog_old2 import Robotdog
 from src.model.custom_types.index import MotionCommand, BehaviorState
 
 def control_robot_dog(stdscr: window, robotdog: Robotdog):

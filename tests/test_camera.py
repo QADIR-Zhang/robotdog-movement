@@ -19,6 +19,7 @@ model = YOLO("yolo11n_ncnn_model")
 def generate_frames():
     while True:
         frame = camera.capture_array()
+        frame = cv2.rotate(frame, cv2.ROTATE_180)
 
         # Convert to RGB (YOLO requires RGB format)
         frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)

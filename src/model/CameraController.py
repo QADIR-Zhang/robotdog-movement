@@ -5,13 +5,10 @@ from ultralytics import YOLO
 class CameraController:
     def __init__(self, model_path='yolo11n_ncnn_model', resolution=(640, 480)):
         self.camera = Picamera2()
-        self.camera.configure(
-            self.camera.create_preview_configuration(
-                main={"format": 'XRGB8888', "size": resolution}
-            )
+        preview_config = self.camera.create_preview_configuration(
+            main={"format": 'XRGB8888', "size": resolution}
         )
-        self.camera.preview_configuration.align()
-        self.camera.configure("preview")
+        self.camera.configure(preview_config)
         self.model = YOLO(model_path, task="detect")
 
         self.is_camera_active = False
@@ -21,7 +18,8 @@ class CameraController:
         if not self.is_camera_active:
             self.camera.start()
             self.is_camera_active = True
-
+            self.is_detection_active = True
+            
     def stop_camera(self):
         if self.is_camera_active:
             self.camera.stop()
@@ -37,6 +35,7 @@ class CameraController:
         """產生處理後的 JPEG 串流畫面 (適用於 MJPEG 串流輸出)"""
         while self.is_camera_active:
             frame = self.camera.capture_array()
+            frame = cv2.rotate(frame, cv2.ROTATE_180)
             if self.is_detection_active:
                 frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
                 results = self.model(frame_rgb)

@@ -63,6 +63,11 @@ class MovementExecutor:
             self.moving_thread = Thread(target=self.apply_pose, daemon=True)
             self.moving_thread.start()
 
+        elif behavior == BehaviorState.DANCE:
+            logger.info("[MovementExecutor] Starting dance...")
+            self.moving_thread = Thread(target=self.dance, daemon=True)
+            self.moving_thread.start()
+
 
     def standup(self):
         if self.state_manager.get_foot_positions() is None:
@@ -101,6 +106,7 @@ class MovementExecutor:
             last_loop = time.time()
 
             x_velocity, z_velocity = self.state_manager.get_horizontal_velocity()
+            
             yaw_rate = self.state_manager.get_yaw_rate()
             y_height = self.state_manager.get_height()
             foot_current_positions = self.state_manager.get_foot_positions()
@@ -134,12 +140,11 @@ class MovementExecutor:
 
             X, Z, Y = 0, 1, 2
             foot_next_positions = FootPositions(
-                FL=Position(motions[LegPosition.FL][X][i1] + 3, motions[LegPosition.FL][Y][i1], motions[LegPosition.FL][Z][i1]),
-                FR=Position(motions[LegPosition.FR][X][i2] + 3, motions[LegPosition.FR][Y][i2], motions[LegPosition.FR][Z][i2]),
-                BL=Position(motions[LegPosition.BL][X][i2], motions[LegPosition.BL][Y][i2], motions[LegPosition.BL][Z][i2]),
-                BR=Position(motions[LegPosition.BR][X][i1], motions[LegPosition.BR][Y][i1], motions[LegPosition.BR][Z][i1]),
+                FL=Position(motions[LegPosition.FL][X][i1], motions[LegPosition.FL][Y][i1]-2.6, motions[LegPosition.FL][Z][i1]),
+                FR=Position(motions[LegPosition.FR][X][i2]-0.5, motions[LegPosition.FR][Y][i2]-2, motions[LegPosition.FR][Z][i2]),
+                BL=Position(motions[LegPosition.BL][X][i2], motions[LegPosition.BL][Y][i2]-3, motions[LegPosition.BL][Z][i2]),
+                BR=Position(motions[LegPosition.BR][X][i1]-1, motions[LegPosition.BR][Y][i1]-2.5, motions[LegPosition.BR][Z][i1]),
             )
-
             logger.debug(f"[MovementExecutor.move] Next foot positions: {foot_next_positions}")
             logger.debug(f"[MovementExecutor.move] Tick: {tick}")
 
@@ -210,3 +215,207 @@ class MovementExecutor:
             self._set_motors_by_foot_positions(pose_positions)
         else:
             logger.info(f"[MovementExecutor] Unknown pose: {pose_name}")
+    
+    def dance(self):
+        movement_config = ConfigHelper.get_section("movement_parameters")
+        MAX_HEIGHT = movement_config.getfloat("max_height", fallback=15.0)
+        tick = 0
+
+        # =========================
+        # motion parameters
+        # =========================
+        x_velocity = 2.0
+        z_velocity = 0.0
+        y_height = 1.0
+        delay_time = self.state_manager.get_delay_time()
+
+        # =========================
+        # timeline
+        # =========================
+        timeline = [
+            ("stand", 1),
+            ("pause", 35),
+            ("delay", 0.0240),
+            ("speed", 2),
+            ("trot", 2),
+            ("speed", -2),
+            ("trot", 2),
+            ("speed", 2),
+            ("trot", 2),
+            ("speed", -2),
+            ("trot", 2),
+            ("speed", 2),
+            ("trot", 2),
+            ("speed", -2),
+            ("trot", 2),
+            ("speed", 2),
+            ("trot", 2),
+            ("speed", -2),
+            ("trot", 2),
+            ("speed", 2),
+            ("trot", 2),
+            ("speed", -2),
+            ("trot", 2),
+            ("speed", 2),
+            ("trot", 2),
+            ("speed", -2),
+            ("trot", 2),
+            ("speed", 2),
+            ("trot", 2),
+            ("speed", -2),
+            ("trot", 2),
+            ("speed", 2),
+            ("trot", 2),
+            ("speed", -2),
+            ("trot", 2),
+            ("speed", 2),
+            ("trot", 2),
+            ("speed", -2),
+            ("trot", 2),
+            ("speed", 2),
+            ("trot", 2),
+            ("speed", -2),
+            ("trot", 2),
+            ("trot", 2),
+            ("speed", 2),
+            ("trot", 2),
+            ("speed", -2),
+            ("trot", 2),
+            ("trot", 2),
+            ("speed", 2),
+            ("trot", 2),
+            ("speed", -2),
+            ("trot", 2),
+            ("trot", 2),
+            ("speed", 2),
+            ("trot", 2),
+            ("speed", -2),
+            ("pause", 30),
+            ("trot", 1),
+            ("stand", 1),
+        ]
+
+        idx = 0
+        action = None
+        value = 0
+        remaining_ticks = 0
+
+        pause_end_time = None
+
+        last_loop = time.time()
+
+        # =========================
+        # main loop
+        # =========================
+        while self.state_manager.get_behavior_state() == BehaviorState.DANCE:
+
+            now = time.time()
+            if now - last_loop < delay_time:
+                continue
+            last_loop = time.time()
+
+            # =========================
+            # consume timeline
+            # =========================
+            if action is None and idx < len(timeline):
+                action, value = timeline[idx]
+                idx += 1
+
+                if action == "speed":
+                    x_velocity = value
+                    action = None
+
+                elif action == "delay":
+                    delay_time = value
+                    action = None
+
+                elif action == "stand":
+                    self._set_all_leg_angles(131.4, 48.6, 90)
+                    action = None
+
+                elif action == "pause":
+                    pause_end_time = time.time() + (value * delay_time)
+                    action = "pause_wait"
+
+                elif action in ("trot", "i1", "i2"):
+                    remaining_ticks = value * 40
+
+            # =========================
+            # pause (non-blocking)
+            # =========================
+            if action == "pause_wait":
+                if pause_end_time and time.time() >= pause_end_time:
+                    action = None
+                tick += 1
+                continue
+
+            # =========================
+            # build motion
+            # =========================
+            if action in ("trot", "i1", "i2") and remaining_ticks > 0:
+
+                m = {
+                    leg: MotionGenerator.generate_motion_from_position(
+                        self.DEFAULT_STAND_FOOT_POSITIONS[leg]
+                    ) * np.array([x_velocity, z_velocity, y_height])[:, None]
+                    for leg in LegPosition
+                }
+
+                i = tick % 40
+                i1 = i
+                i2 = (i + 20) % 40
+
+                X, Z, Y = 0, 1, 2
+
+                foot = FootPositions(
+                    FL=Position(x=0, y=-MAX_HEIGHT, z=0),
+                    FR=Position(x=0, y=-MAX_HEIGHT, z=0),
+                    BL=Position(x=0, y=-MAX_HEIGHT, z=0),
+                    BR=Position(x=0, y=-MAX_HEIGHT, z=0),
+                )
+
+                # =========================
+                # trot (完整對角步態)
+                # ========================= 
+                if action == "trot":
+                    foot = FootPositions(
+                        FL=Position(m[LegPosition.FL][X][i1], m[LegPosition.FL][Y][i1]-1.2, m[LegPosition.FL][Z][i1]),
+                        FR=Position(m[LegPosition.FR][X][i2]-1.99, m[LegPosition.FR][Y][i2], m[LegPosition.FR][Z][i2]),
+                        BL=Position(m[LegPosition.BL][X][i2] , m[LegPosition.BL][Y][i2] , m[LegPosition.BL][Z][i2]),
+                        BR=Position(m[LegPosition.BR][X][i1]-1.99 , m[LegPosition.BR][Y][i1], m[LegPosition.BR][Z][i1]),
+                    )
+
+                # =========================
+                # i1 (FL + BR 動)
+                # =========================
+                elif action == "i1":
+                    current = self.state_manager.get_foot_positions()
+
+                    foot = FootPositions(
+                        FL=Position(m[LegPosition.FL][X][i1], m[LegPosition.FL][Y][i1]-1.2, m[LegPosition.FL][Z][i1]),
+                        BR=Position(m[LegPosition.BR][X][i1]-1.99, m[LegPosition.BR][Y][i1], m[LegPosition.BR][Z][i1]),
+                        FR=current.FR,
+                        BL=current.BL,
+                    )
+
+                # =========================
+                # i2 (FR + BL 動)
+                # =========================
+                elif action == "i2":
+                    current = self.state_manager.get_foot_positions()
+
+                    foot = FootPositions(
+                        FR=Position(m[LegPosition.FR][X][i2]-1.99, m[LegPosition.FR][Y][i2], m[LegPosition.FR][Z][i2]),
+                        BL=Position(m[LegPosition.BL][X][i2], m[LegPosition.BL][Y][i2], m[LegPosition.BL][Z][i2]),
+                        FL=current.FL,
+                        BR=current.BR,
+                    )
+
+                # apply
+                self._set_motors_by_foot_positions(foot)
+
+                remaining_ticks -= 1
+                if remaining_ticks <= 0:
+                    action = None
+
+            tick += 1

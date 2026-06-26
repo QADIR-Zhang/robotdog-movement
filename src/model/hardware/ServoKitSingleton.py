@@ -9,7 +9,7 @@ class ServoKitSingleton:
         if ServoKitSingleton._instance is None:
             ServoKitSingleton._instance = ServoKit(channels=16)
             for i in range(1, 13):
-                ServoKitSingleton._instance.servo[i].set_pulse_width_range(500,2500)
+                ServoKitSingleton._instance.servo[i].set_pulse_width_range(1100,1900)
             print("ServoKit instance created.")
         return ServoKitSingleton._instance
 
