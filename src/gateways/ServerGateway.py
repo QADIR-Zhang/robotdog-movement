@@ -8,13 +8,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 
 from src.model.custom_types.index import MotionCommand
-from src.model.Robotdog_new import Robotdog
+from model.Robotdog import Robotdog
 from src.utils.WifiManager import WifiManager
 
 class ServerGateway:
-    def __init__(self, robotdog: Robotdog):
+    def __init__(self, robotdog: Robotdog, httpPort=8000):
         self.app = FastAPI()
         self.robotdog = robotdog
+        self.httpPort = httpPort
         self._setup_routes()
         self._start_udp_server(robot_name="Robotdog003")
 
@@ -175,7 +176,11 @@ class ServerGateway:
                     message = data.decode('utf-8', errors='ignore')
                     print(f"[UDP] Received from {addr}: {message}")
                     if "DISCOVER" in message:
-                        response = robot_name.encode('utf-8')
+                        #response = robot_name.encode('utf-8')
+                        response = json.dumps({
+                            "robot_name": robot_name,
+                            "http_port": self.httpPort
+                        }).encode('utf-8')
                         sock.sendto(response, addr)
                         print(f"[UDP] Sent response to {addr}")
                 except Exception as e:

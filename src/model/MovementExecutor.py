@@ -106,7 +106,7 @@ class MovementExecutor:
             last_loop = time.time()
 
             x_velocity, z_velocity = self.state_manager.get_horizontal_velocity()
-            
+            x_velocity *= 1.5
             yaw_rate = self.state_manager.get_yaw_rate()
             y_height = self.state_manager.get_height()
             foot_current_positions = self.state_manager.get_foot_positions()
