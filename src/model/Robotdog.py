@@ -17,6 +17,7 @@ from .hardware.uwb_360 import UwbReader
 import numpy as np
 
 from src.utils.ConfigHelper import ConfigHelper
+from src.model.servo_config import LEG_OFFSETS
 
 logger = logging.getLogger(__name__)
 
