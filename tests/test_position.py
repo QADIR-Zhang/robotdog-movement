@@ -1,6 +1,6 @@
 import time
 
-from src.model.Robotdog_old import Robotdog
+from src.model.Robotdog import Robotdog
 
 if __name__ == '__main__':
     robotdog = Robotdog()
