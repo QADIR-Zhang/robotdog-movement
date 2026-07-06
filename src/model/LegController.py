@@ -1,10 +1,15 @@
 from src.model.hardware.ServoKitSingleton import ServoKitSingleton
 from src.model.hardware.Motor import Motor
 from src.model.custom_types.index import LegPart
+from src.utils.ConfigHelper import ConfigHelper
 
 class LegController:
     """Handles control for a single leg of the robot."""
-    def __init__(self, shoulder: Motor, elbow: Motor, hip: Motor, FB_is_opposited: bool, LR_is_opposited: bool):
+    servo_config = ConfigHelper.get_section("servo_parameters")
+    limits_config = ConfigHelper.get_section("servo_limits")
+    LOGICAL_OFFSET = servo_config.getfloat("logical_offset", fallback=45.0)
+
+    def __init__(self, shoulder: Motor, elbow: Motor, hip: Motor, FB_is_opposited: bool, LR_is_opposited: bool, offsets: dict = None):
         self.shoulder = shoulder
         self.elbow = elbow
         self.hip = hip
@@ -18,39 +23,84 @@ class LegController:
 
         self.kit = ServoKitSingleton.get_instance()
 
-    def _get_servo_angle_by_id(self, motor_id: Motor):
-        angle = self.kit.servo[motor_id].angle
-        if angle is None:
-            raise ValueError(f"[LegController] Servo {motor_id.name} angle is disabled")
-        adjusted_angle = angle if self.FB_is_opposited else 180 - angle
-        return adjusted_angle
+        if offsets:
+            self.servo_offsets = offsets
+        else:
+            self.servo_offsets = {
+                LegPart.SHOULDER: 0.0, 
+                LegPart.ELBOW: 0.0,    
+                LegPart.HIP: 0.0       
+            }
+
+        self.physical_limits = {
+            LegPart.SHOULDER: (
+                self.limits_config.getfloat("shoulder_min", fallback=25.0),
+                self.limits_config.getfloat("shoulder_max", fallback=245.0),
+            ),
+            LegPart.ELBOW: (
+                self.limits_config.getfloat("elbow_min", fallback=25.0),
+                self.limits_config.getfloat("elbow_max", fallback=245.0),
+            ),
+            LegPart.HIP: (
+                self.limits_config.getfloat("hip_min", fallback=25.0),
+                self.limits_config.getfloat("hip_max", fallback=245.0),
+            ),
+        }
 
     def get_angle(self, part: LegPart):
         motor_id = self.motors[part]
-        angle = self._get_servo_angle_by_id(motor_id)
+
+        physical = self.kit.servo[motor_id].angle
+        if physical is None:
+            raise ValueError(f"[LegController] Servo {motor_id.name} angle is disabled")
+
+        adjusted = physical - self.servo_offsets.get(part, 0.0) - self.LOGICAL_OFFSET
+
         if part == LegPart.HIP:
-            angle = angle if self.LR_is_opposited else 180 - angle
+            angle = adjusted if self.LR_is_opposited else 180.0 - adjusted
+        else:
+            angle = adjusted if self.FB_is_opposited else 180.0 - adjusted
+
         return angle
 
     def set_angle(self, part: LegPart, degrees: float):
+
         motor_id = self.motors[part]
 
         if degrees > 180.0:
+
             degrees = 180.0
+
             print(f"Setting {motor_id.name} to over 180 degrees -> adjusted to 180")
+
         elif degrees < 0.0:
+
             degrees = 0.0
+
             print(f"Setting {motor_id.name} to under 0 degrees -> adjusted to 0")
 
         # Adjust the angle based on whether the leg is opposited
+
         if part == LegPart.HIP:
+
             adjusted_degrees = degrees if self.LR_is_opposited else 180.0 - degrees
+
         else:
+
             adjusted_degrees = degrees if self.FB_is_opposited else 180.0 - degrees
 
-        # [TODO]: Currently only take `int` using setter, `float` as input is necessary
-        self.kit.servo[motor_id].angle = adjusted_degrees
+        # Map logical 0~180 into physical 45~225 space for 270-degree servos.
+        physical_degrees = adjusted_degrees + self.LOGICAL_OFFSET
 
+        # Installation offset compensation is applied in physical space.
+        physical_degrees += self.servo_offsets.get(part, 0.0)
+
+        min_limit, max_limit = self.physical_limits[part]
+        physical_degrees = max(min_limit, min(max_limit, physical_degrees))
+
+        # [TODO]: Currently only take `int` using setter, `float` as input is necessary
+
+        self.kit.servo[motor_id].angle = physical_degrees
 
     def set_shoulder_angle(self, degrees: float):
         """Sets the angle of the shoulder motor."""
