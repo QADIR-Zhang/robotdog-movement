@@ -140,10 +140,10 @@ class MovementExecutor:
 
             X, Z, Y = 0, 1, 2
             foot_next_positions = FootPositions(
-                FL=Position(motions[LegPosition.FL][X][i1], motions[LegPosition.FL][Y][i1]-2.6, motions[LegPosition.FL][Z][i1]),
-                FR=Position(motions[LegPosition.FR][X][i2]-0.5, motions[LegPosition.FR][Y][i2]-2, motions[LegPosition.FR][Z][i2]),
-                BL=Position(motions[LegPosition.BL][X][i2], motions[LegPosition.BL][Y][i2]-3, motions[LegPosition.BL][Z][i2]),
-                BR=Position(motions[LegPosition.BR][X][i1]-1, motions[LegPosition.BR][Y][i1]-2.5, motions[LegPosition.BR][Z][i1]),
+                FL=Position(motions[LegPosition.FL][X][i1]+3, motions[LegPosition.FL][Y][i1], motions[LegPosition.FL][Z][i1]),
+                FR=Position(motions[LegPosition.FR][X][i2]+3, motions[LegPosition.FR][Y][i2], motions[LegPosition.FR][Z][i2]),
+                BL=Position(motions[LegPosition.BL][X][i2], motions[LegPosition.BL][Y][i2], motions[LegPosition.BL][Z][i2]),
+                BR=Position(motions[LegPosition.BR][X][i1], motions[LegPosition.BR][Y][i1], motions[LegPosition.BR][Z][i1]),
             )
             logger.debug(f"[MovementExecutor.move] Next foot positions: {foot_next_positions}")
             logger.debug(f"[MovementExecutor.move] Tick: {tick}")
