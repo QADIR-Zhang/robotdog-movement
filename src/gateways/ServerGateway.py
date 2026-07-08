@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 
 from src.model.custom_types.index import MotionCommand
-from model.Robotdog import Robotdog
+from src.model.Robotdog import Robotdog
 from src.utils.WifiManager import WifiManager
 
 class ServerGateway:
