@@ -1,6 +1,8 @@
 import cv2
-from picamera2 import Picamera2
+# ultralytics (torch) must be imported before picamera2: picamera2 loads the
+# system OpenBLAS, which then shadows torch's bundled one and breaks `import torch`.
 from ultralytics import YOLO
+from picamera2 import Picamera2
 
 class CameraController:
     def __init__(self, model_path='yolo11n_ncnn_model', resolution=(640, 480), mode=1):
