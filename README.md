@@ -10,7 +10,7 @@ Before proceeding, ensure you have the following installed on your Raspberrypi 5
 - **Python (suggest version: 3.12.7)** ( Some packages don't work on **python 3.13** or later version )
 - **Git**
 
-**Note:** If not using Raspberry Pi 5, some hardware-related functions may not work properly, such as the Servo, Camera Module, and Gyroscope Module. In this case, only the `.ipynb` files in the `calculation/` folder can be used to demonstrate the computation process, while other hardware-related functionalities may not function as expected.
+**Note:** If not using Raspberry Pi 5, some hardware-related functions may not work properly, such as the Servo, Camera Module, and Gyroscope Module. In this case, only the `.ipynb` files in the `notebooks` directory can be used.
 
 ( A Linux OS is recommended )
 
@@ -41,7 +41,7 @@ sudo reboot
 ### 2. Clone the Repository and Create a Virtual Environment
 Clone the project from the Git repository to your local machine:
 ```bash
-git clone https://github.com/tjjd4/robotdog-movement.git
+git clone https://github.com/QADIR-Zhang/robotdog-movement.git
 cd robotdog-movement
 ```
 
