@@ -2,7 +2,7 @@ import time
 import numpy as np
 import logging
 
-from src.model.Robotdog import Robotdog
+from model.Robotdog_old2 import Robotdog
 from src.model.custom_types.index import MotionCommand, BehaviorState
 
 logging.basicConfig(level=logging.DEBUG)

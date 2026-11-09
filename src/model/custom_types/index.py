@@ -21,6 +21,7 @@ class BehaviorState(IntEnum):
     CALIBRATE = 2
     STAND = 3
     POSE = 4
+    DANCE = 5
 
 class Position(NamedTuple):
     x: float
