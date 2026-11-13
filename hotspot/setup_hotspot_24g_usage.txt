@@ -1,0 +1,54 @@
+setup_hotspot_24g.sh 使用說明
+
+1) 先進到腳本所在資料夾
+cd /home/robotdog003/Desktop/robotdog-movement/hotspot
+
+2) 啟動這個腳本（需要 sudo）
+sudo bash /home/robotdog003/Desktop/robotdog-movement/hotspot/setup_hotspot_24g.sh status
+
+說明：
+- status 會顯示目前模式與服務狀態
+- 腳本支援的主要指令有：ap、client、status、set-boot
+
+--------------------------------------------------
+切換成 AP 模式（hostapd + dnsmasq）
+--------------------------------------------------
+sudo bash /home/robotdog003/Desktop/robotdog-movement/hotspot/setup_hotspot_24g.sh ap
+
+作用：
+- wlan0 會切到 AP（熱點）模式
+- 啟動 hostapd 與 dnsmasq
+- 由 AP 端分享上游網路（預設 uplink 是 eth0）
+
+--------------------------------------------------
+切換成 Client 模式（NetworkManager）
+--------------------------------------------------
+sudo bash /home/robotdog003/Desktop/robotdog-movement/hotspot/setup_hotspot_24g.sh client
+
+作用：
+- 關閉 AP 相關服務（hostapd、dnsmasq）
+- 將 wlan0 交還給 NetworkManager 管理
+- 啟動設定中的 CLIENT_PROFILE（目前腳本預設是 QADIR01）
+
+--------------------------------------------------
+查看目前狀態
+--------------------------------------------------
+sudo bash /home/robotdog003/Desktop/robotdog-movement/hotspot/setup_hotspot_24g.sh status
+
+--------------------------------------------------
+設定開機預設模式
+--------------------------------------------------
+開機預設 AP：
+sudo bash /home/robotdog003/Desktop/robotdog-movement/hotspot/setup_hotspot_24g.sh set-boot ap
+
+開機預設 Client：
+sudo bash /home/robotdog003/Desktop/robotdog-movement/hotspot/setup_hotspot_24g.sh set-boot client
+
+--------------------------------------------------
+常見提醒
+--------------------------------------------------
+- 切到 AP 模式時，如果你目前是用同一張 wlan0 做 SSH，連線可能會中斷。
+- 如果切換失敗，先看狀態：
+  sudo bash /home/robotdog003/Desktop/robotdog-movement/hotspot/setup_hotspot_24g.sh status
+- 再看服務日誌：
+  sudo journalctl -u hostapd -u dnsmasq --no-pager -n 100
